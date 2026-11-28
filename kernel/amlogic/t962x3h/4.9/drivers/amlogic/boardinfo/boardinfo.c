@@ -23,7 +23,7 @@
 /*
  * the boardinfo map to AMAZON board id.
  * the map be defined in
- * bl33\board\amlogic\wonka\boardinfo.c
+ * bl33\board\amlogic\abc123\boardinfo.c
  * boardinfo value:
  * REF_BOARD_ID_TYPE 0
  * HVT_BOARD_ID_TYPE 1

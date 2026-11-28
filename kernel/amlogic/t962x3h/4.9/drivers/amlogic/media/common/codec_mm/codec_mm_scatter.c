@@ -505,6 +505,7 @@ static int codec_mm_set_slot_in_hash(
 	slot->sid = sid;
 	INIT_LIST_HEAD(&slot->sid_list);
 	INIT_LIST_HEAD(&slot->free_list);
+	slot->on_alloc_free = -1; /* The init state be held until switch to alloc state. */
 	codec_mm_list_lock(smgt);
 	if (!smgt->slot_list_map[sid]) {
 		smgt->slot_list_map[sid] = slot;
@@ -541,8 +542,8 @@ static struct codec_mm_slot *codec_mm_find_slot_in_hash(
 	codec_mm_list_lock(smgt);
 	fslot = smgt->slot_list_map[sid];
 	if (!fslot) {
-		ERR_LOG("not valid sid %d\n",
-			(int)sid);
+		ERR_LOG("not valid sid %d, cache:%ld\n",
+			(int)sid, smgt->cached_pages * PAGE_SIZE);
 		goto err;
 	}
 	slot = fslot;
@@ -581,6 +582,8 @@ static int codec_mm_slot_free(
 
 	codec_mm_list_lock(smgt);
 	if (slot->alloced_page_num > 0 || slot->on_alloc_free) {
+		pr_crit("[%s]slot(%px)on alloc free:%d | cache:%d\n",
+				__func__, slot, slot->on_alloc_free, smgt->cached_pages);
 		codec_mm_list_unlock(smgt);
 		return -1;
 	}
@@ -1016,7 +1019,9 @@ static int codec_mm_page_alloc_from_slot(
 			}
 		}
 		codec_mm_list_lock(smgt);
-		if (slot && slot->on_alloc_free != 0) {
+		if (slot && slot->on_alloc_free == -1) {
+			slot->on_alloc_free = 0;
+		} else if (slot && slot->on_alloc_free != 0) {
 			ERR_LOG("the slot on alloc/free1: %d\n",
 				slot->on_alloc_free);
 			slot = NULL;	/*slot used on another alloc. */
@@ -1035,7 +1040,10 @@ static int codec_mm_page_alloc_from_slot(
 		if (slot && slot->on_alloc_free == 0) {	/*del from free list. */
 			slot->on_alloc_free++;
 			list_del_init(&slot->free_list);
-		} else {
+		} else if (slot) {
+			pr_crit("get slot on_alloc_free: %d |emput:%d\n",
+				slot->on_alloc_free, list_empty(&smgt->free_list));
+			dump_stack();
 			slot = NULL;
 		}
 		codec_mm_list_unlock(smgt);

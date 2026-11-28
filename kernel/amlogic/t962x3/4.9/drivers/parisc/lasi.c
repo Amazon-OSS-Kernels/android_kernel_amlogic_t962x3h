@@ -96,7 +96,7 @@ lasi_init_irq(struct gsc_asic *this_lasi)
    ** 
    ** lasi_led_init() initializes the LED controller on the LASI.
    **
-   ** Since Mirage and Electra machines use a different LED
+   ** Since Mirage and abc123 machines use a different LED
    ** address register, we need to check for these machines 
    ** explicitly.
  */
@@ -124,12 +124,12 @@ static void __init lasi_led_init(unsigned long lasi_hpa)
 		gsc_writeb(0, datareg);
 		return; /* no need to register the LED interrupt-function */  
 
-	/* Mirage and Electra machines need special offsets */
+	/* Mirage and abc123 machines need special offsets */
 	case 0x60A:		/* Mirage Jr (715/64) */
 	case 0x60B:		/* Mirage 100 */
 	case 0x60C:		/* Mirage 100+ */
-	case 0x60D:		/* Electra 100 */
-	case 0x60E:		/* Electra 120 */
+	case 0x60D:		/* abc123 100 */
+	case 0x60E:		/* abc123 120 */
 		datareg = lasi_hpa - 0x00020000;
 		break;
 

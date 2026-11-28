@@ -2434,7 +2434,7 @@ static int priv_driver_disable_test(IN struct net_device *prNetDev,
 	return i4BytesWritten;
 }
 
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 static int priv_driver_print_cmd_buf(IN struct net_device *prNetDev,
 					IN char *pcCommand, IN int i4TotalLen)
 {
@@ -2944,7 +2944,7 @@ reqExtSetAcpiDevicePowerState(IN struct GLUE_INFO
 #endif
 
 #define CMD_WIFI_DISABLE_TEST  	"WIFI_DISABLE_TEST"
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 #define CMD_PRINT_CMD_BUF  		"PRINT_CMD_BUF"
 #endif
 
@@ -12478,7 +12478,7 @@ static int priv_driver_get_wow_port(IN struct net_device *prNetDev,
 	int32_t i4Argc = 0;
 	int8_t *apcArgv[WLAN_CFG_ARGV_MAX] = { 0 };
 	int32_t u4Ret = 0, ii;
-	uint8_t ucVer, ucProto;
+	uint8_t ucVer = 0, ucProto = 0;
 	uint16_t ucCount;
 	uint16_t *pausPortArry;
 	int8_t *aucIp[2] = {"IPv4", "IPv6"};
@@ -18588,7 +18588,7 @@ int32_t priv_driver_cmds(IN struct net_device *prNetDev, IN int8_t *pcCommand,
 			i4BytesWritten = priv_driver_ext_pta_config(prNetDev,
 						pcCommand, i4TotalLen);
 #endif
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 		} else if (strnicmp(pcCommand, CMD_PRINT_CMD_BUF,
 						strlen(CMD_PRINT_CMD_BUF)) == 0) {
 			i4BytesWritten = priv_driver_print_cmd_buf(prNetDev,

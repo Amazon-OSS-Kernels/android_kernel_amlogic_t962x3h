@@ -266,13 +266,16 @@ void saaSendAuthAssoc(IN struct ADAPTER *prAdapter,
 					prStaRec->aucMacAddr,
 					TRUE,
 					prConnSettings->ucChannelNum);
-				DBGLOG(RSN, INFO, "[RSN] prBssDesc["
-					MACSTR" ,%s] Searched by BSSID["
-					MACSTR"] & ChanNum %d.\n",
-					MAC2STR(prBssDesc->aucBSSID),
-					prBssDesc->aucSSID,
-					MAC2STR(prStaRec->aucMacAddr),
-					prConnSettings->ucChannelNum);
+				if (prBssDesc != NULL)
+					DBGLOG(RSN, INFO, "[RSN] prBssDesc["
+						MACSTR" ,%s] Searched by BSSID["
+						MACSTR"] & ChanNum %d.\n",
+						MAC2STR(prBssDesc->aucBSSID),
+						prBssDesc->aucSSID,
+						MAC2STR(prStaRec->aucMacAddr),
+						prConnSettings->ucChannelNum);
+				else
+					DBGLOG(RSN, WARN, "prBssDesc = NULL\n");
 			}
 
 			prAisSpecBssInfo =
@@ -433,20 +436,19 @@ saaFsmSteps(IN struct ADAPTER *prAdapter,
 	if (!prStaRec)
 		return;
 
-	if (prAdapter->prGlueInfo->u4ReadyFlag == 0) {
-		DBGLOG(SAA,	ERROR,
-			"Adapter is not ready, SKIP TRANSITION: [%s] -> [%s]\n",
+	if ((prStaRec->eAuthAssocState < AA_STATE_NUM)
+			&& (eNextState < AA_STATE_NUM)) {
+		DBGLOG(SAA, STATE, "[SAA]TRANSITION: [%s] -> [%s]\n",
 			apucDebugAAState[prStaRec->eAuthAssocState],
 			apucDebugAAState[eNextState]);
+	}
+
+	if (prAdapter->prGlueInfo->u4ReadyFlag == 0) {
+		DBGLOG(SAA, ERROR, "Adapter is not ready, SKIP TRANSITION.\n");
 		return;
 	}
 
 	do {
-
-		DBGLOG(SAA, STATE, "[SAA]TRANSITION: [%s] -> [%s]\n",
-			apucDebugAAState[prStaRec->eAuthAssocState],
-			apucDebugAAState[eNextState]);
-
 		ePreviousState = prStaRec->eAuthAssocState;
 
 		/* NOTE(Kevin): This is the only place to change the

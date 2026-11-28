@@ -270,6 +270,7 @@ struct SDIO_INT_LOG_T {
 	uint16_t au2RxPktLen[HIF_RX_MAX_AGG_NUM];
 	uint32_t au4RxPktInfo[HIF_RX_MAX_AGG_NUM];
 	uint8_t ucRxPktCnt;
+	uint32_t au4Rxd[4][4];
 };
 
 enum sdio_state {

@@ -106,8 +106,14 @@ ifneq ($(CFG_SUPPORT_AAA_CHECK_NO_SSID),)
 ccflags-y += -DCFG_SUPPORT_AAA_CHECK_NO_SSID=$(CFG_SUPPORT_AAA_CHECK_NO_SSID)
 endif
 
-ifneq ($(CFG_abc123_CMD_BUF_DEBUG),)
-ccflags-y += -DCFG_abc123_CMD_BUF_DEBUG=$(CFG_abc123_CMD_BUF_DEBUG)
+ifneq ($(CFG_CMD_BUF_DEBUG),)
+ccflags-y += -DCFG_CMD_BUF_DEBUG=$(CFG_CMD_BUF_DEBUG)
+endif
+
+ifeq ($(CFG_OID_TIMEOUT_DEBUG_LOG), y)
+	ccflags-y += -DCFG_OID_TIMEOUT_DEBUG_LOG=1
+else
+	ccflags-y += -DCFG_OID_TIMEOUT_DEBUG_LOG=0
 endif
 
 ifneq ($(CFG_FTV_WLANREMOVE_DEAUTH_NO_TXDONE),)
@@ -444,6 +450,17 @@ endif
 
 ifneq ($(CFG_MTK_ONE_IMAGE),)
     MODULE_NAME := wlan_mt76x3_usb
+endif
+
+# For Android Vendor Hal
+# kernel >= 5.4: SHALL use 0, which means you must use the ALPS Android S vendor hal or patch your old hal with CL:5188442
+# kernel < 5.4: may use 0 or 1, it depends on your vendor hal version:
+#        a) if your hal is ALPS Android S hal, use 0;
+#        b) if your hal version is before ALPS Android S hal, use 1;
+ifeq ($(CFG_SUPPORT_OLD_VENDOR_HAL), y)
+ccflags-y += -DCFG_SUPPORT_OLD_VENDOR_HAL=1
+else
+ccflags-y += -DCFG_SUPPORT_OLD_VENDOR_HAL=0
 endif
 
 ccflags-y += -DDBG=0

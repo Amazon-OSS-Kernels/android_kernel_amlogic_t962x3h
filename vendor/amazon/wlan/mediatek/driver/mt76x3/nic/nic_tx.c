@@ -95,6 +95,9 @@
  *                            P U B L I C   D A T A
  *******************************************************************************
  */
+extern uint32_t g_TimeTick_1;
+extern uint8_t g_CMDID;
+extern uint8_t g_CMDSeq;
 
 PFN_TX_DATA_DONE_CB g_pfTxDataDoneCb = nicTxMsduDoneCb;
 
@@ -1585,7 +1588,8 @@ nicTxComposeDesc(IN struct ADAPTER *prAdapter,
 				prMsduInfo, MSDU_OPT_PROTECTED_FRAME,
 				TRUE);
 
-			if (prMsduInfo->fgIs802_1x_NonProtected) {
+			if (prMsduInfo->fgIs802_1x &&
+				prMsduInfo->fgIs802_1x_NonProtected) {
 				nicTxConfigPktOption(
 					prMsduInfo, MSDU_OPT_PROTECTED_FRAME,
 					FALSE);
@@ -2418,6 +2422,9 @@ uint32_t nicTxCmd(IN struct ADAPTER *prAdapter,
 #if CFG_FTV_62866_PATCH
 	uint32_t ret = WLAN_STATUS_SUCCESS;
 #endif
+#if CFG_OID_TIMEOUT_DEBUG_LOG
+	struct CMD_ADV_CONFIG_HEADER *prCmd;
+#endif
 
 	KAL_SPIN_LOCK_DECLARATION();
 
@@ -2427,6 +2434,26 @@ uint32_t nicTxCmd(IN struct ADAPTER *prAdapter,
 	prTxCtrl = &prAdapter->rTxCtrl;
 #if (CFG_SUPPORT_TRACE_TC4 == 1)
 	wlanTraceTxCmd(prCmdInfo);
+#endif
+
+#if CFG_OID_TIMEOUT_DEBUG_LOG
+	prCmd = (struct CMD_ADV_CONFIG_HEADER *)prCmdInfo->pvInformationBuffer;
+
+	if (prAdapter->u4IDidx >= 10) {
+		prAdapter->u4IDidx = prAdapter->u4IDidx%10;
+	}
+
+	prAdapter->u4TimeStamp[prAdapter->u4IDidx] = kalGetTimeTick();
+	prAdapter->u4CID[prAdapter->u4IDidx] = prCmdInfo->ucCID;
+	if (prCmdInfo->ucCID == CMD_ID_ADV_CONTROL) {
+		prAdapter->u2Type[prAdapter->u4IDidx] = prCmd->u2Type;
+		DBGLOG(INIT, TRACE,
+			"To FW CMD CMD_ID_ADV_CONTROL, CType[0x%02X],",
+			prCmd->u2Type);
+	}
+
+	prAdapter->u4IDidx++;
+	prAdapter->u4IDidx = prAdapter->u4IDidx%10;
 #endif
 
 	if (prCmdInfo->eCmdType == COMMAND_TYPE_SECURITY_FRAME) {
@@ -2544,6 +2571,11 @@ uint32_t nicTxCmd(IN struct ADAPTER *prAdapter,
 		prCmdInfo->u4TxdLen = prCmdInfo->u2InfoBufLen;
 		prCmdInfo->pucTxp = NULL;
 		prCmdInfo->u4TxpLen = 0;
+
+		if (prCmdInfo->ucCID == g_CMDID &&
+			prCmdInfo->ucCmdSeqNum == g_CMDSeq) {
+			g_TimeTick_1 = kalGetTimeTick();
+		}
 
 #if CFG_FTV_62866_PATCH
 		ret = HAL_WRITE_TX_CMD(prAdapter, prCmdInfo, ucTC);

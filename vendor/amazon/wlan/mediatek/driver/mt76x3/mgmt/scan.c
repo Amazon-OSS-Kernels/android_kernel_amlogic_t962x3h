@@ -1563,6 +1563,7 @@ struct BSS_DESC *scanAddToBssDesc(IN struct ADAPTER *prAdapter,
 	uint32_t i;
 	uint8_t ucSSIDChar;
 	/* PUINT_8 pucDumpIE; */
+	char ssid_txt[ELEM_MAX_LEN_SSID + 1];
 	enum ENUM_BAND eHwBand = BAND_NULL;
 	u_int8_t fgBandMismatch = FALSE;
 	uint8_t ucSubtype;
@@ -1657,6 +1658,16 @@ struct BSS_DESC *scanAddToBssDesc(IN struct ADAPTER *prAdapter,
 						  SSID_IE(pucIE)->aucSSID,
 						  SSID_IE(pucIE)->ucLength);
 				}
+			} else {
+				DBGLOG(SCN, WARN, "Drop AP "MACSTR
+					"due to SSID too long(%u), %s\n",
+					MAC2STR(prWlanBeaconFrame->aucBSSID),
+					IE_LEN(pucIE),
+					SSID2STR(ssid_txt,
+						sizeof(ssid_txt),
+						SSID_IE(pucIE)->aucSSID,
+						SSID_IE(pucIE)->ucLength));
+				return NULL;
 			}
 			break;
 		case ELEM_ID_DS_PARAM_SET:
@@ -4393,4 +4404,24 @@ void scanLogCacheFlushAll(struct SCAN_LOG_CACHE *prScanLogCache,
 		prefix, logBufLen);
 	scanLogCacheFlushBSS(&(prScanLogCache->rBSSListCFG),
 		prefix, logBufLen);
+}
+
+const char *SSID2STR(char *ssid_txt, size_t ssid_txt_len,
+	const uint8_t *ssid, uint8_t ssid_len)
+{
+	uint8_t ucMinLen;
+
+	if (ssid_len < ssid_txt_len)
+		ucMinLen = ssid_len;
+	else
+		ucMinLen = ssid_txt_len - 1;
+
+	if (ssid == NULL) {
+		ssid_txt[0] = '\0';
+		return ssid_txt;
+	}
+
+	kalMemCopy(ssid_txt, ssid, ucMinLen);
+	ssid_txt[ucMinLen] = '\0';
+	return ssid_txt;
 }

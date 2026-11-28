@@ -900,6 +900,9 @@
 #define CATEGORY_PUBLIC_ACTION                      4
 /* Radio measurement action */
 #define CATEGORY_RM_ACTION                          5
+/* Fast BSS Transition */
+#define CATEGORY_FT_ACTION                          6
+/* HT */
 #define CATEGORY_HT_ACTION                          7
 #if CFG_SUPPORT_802_11W
 #define CATEGORY_SA_QUERY_ACTION                    8
@@ -909,9 +912,24 @@
 #define CATEGORY_WNM_ACTION                         10
 /* 802.11v Wireless Network Management */
 #define CATEGORY_UNPROTECTED_WNM_ACTION             11
+/* TDLS */
+#define CATEGORY_TDLS_ACTION                        12
+/* Mesh */
+#define CATEGORY_MESH_ACTION                        13
+/* Multihop */
+#define CATEGORY_MULTIHOP_ACTION                    14
+/* Self-protected */
+#define CATEGORY_SELF_PROTECTED_ACTION              15
+/* Directional Multi-Gigabit  */
+#define CATEGORY_DMG_ACTION                         16
 /* WME management notification */
 #define CATEGORY_WME_MGT_NOTIFICATION               17
-
+/* Fast Session Transfer */
+#define CATEGORY_FST_ACTION                         18
+/* Robust AV Streaming */
+#define CATEGORY_ROBUST_AV_STREAMING_ACTION         19
+/* Unprotected DMG */
+#define CATEGORY_UNPROTECTED_DMG_ACTION             20
 /* VHT action */
 #define CATEGORY_VHT_ACTION                         21
 

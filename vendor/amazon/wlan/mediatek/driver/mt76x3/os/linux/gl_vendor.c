@@ -103,11 +103,11 @@ static struct nla_policy nla_parse_wifi_policy[
 	[WIFI_ATTRIBUTE_PNO_RANDOM_MAC_OUI] = {.type = NLA_UNSPEC},
 	[WIFI_ATTRIBUTE_NODFS_VALUE] = {.type = NLA_U32},
 	[WIFI_ATTRIBUTE_COUNTRY_CODE] = {.type = NLA_STRING},
-
-	[WIFI_ATTRIBUTE_MAX_RSSI] = {.type = NLA_U32},
-	[WIFI_ATTRIBUTE_MIN_RSSI] = {.type = NLA_U32},
-	[WIFI_ATTRIBUTE_RSSI_MONITOR_START] = {.type = NLA_U32},
-
+#if CFG_SUPPORT_OLD_VENDOR_HAL
+	[WIFI_ATTRIBUTE_RSSI_MONITOR_MAX_RSSI] = {.type = NLA_U32},
+	[WIFI_ATTRIBUTE_RSSI_MONITOR_MIN_RSSI] = {.type = NLA_U32},
+	[WIFI_ATTRIBUTE_RSSI_MONITOR_START]    = {.type = NLA_U32},
+#endif
 	[WIFI_ATTRIBUTE_ROAMING_CAPABILITIES] = {.type = NLA_UNSPEC},
 	[WIFI_ATTRIBUTE_ROAMING_BLACKLIST_NUM] = {.type = NLA_U32},
 	[WIFI_ATTRIBUTE_ROAMING_BLACKLIST_BSSID] = {.type = NLA_UNSPEC},
@@ -115,6 +115,15 @@ static struct nla_policy nla_parse_wifi_policy[
 	[WIFI_ATTRIBUTE_ROAMING_WHITELIST_SSID] = {.type = NLA_UNSPEC},
 	[WIFI_ATTRIBUTE_ROAMING_STATE] = {.type = NLA_U32},
 };
+
+#if !CFG_SUPPORT_OLD_VENDOR_HAL
+const struct nla_policy nla_parse_wifi_rssi_monitor[
+	WIFI_ATTRIBUTE_RSSI_MONITOR_ATTRIBUTE_MAX + 1] = {
+	[WIFI_ATTRIBUTE_RSSI_MONITOR_MAX_RSSI] = {.type = NLA_U32},
+	[WIFI_ATTRIBUTE_RSSI_MONITOR_MIN_RSSI] = {.type = NLA_U32},
+	[WIFI_ATTRIBUTE_RSSI_MONITOR_START]    = {.type = NLA_U32},
+};
+#endif
 
 static struct nla_policy nla_parse_offloading_policy[
 		 MKEEP_ALIVE_ATTRIBUTE_PERIOD_MSEC + 1] = {
@@ -853,15 +862,15 @@ int mtk_cfg80211_vendor_set_rssi_monitoring(
 		goto nla_put_failure;
 	}
 
-	for (i = WIFI_ATTRIBUTE_MAX_RSSI;
+	for (i = WIFI_ATTRIBUTE_RSSI_MONITOR_MAX_RSSI;
 	     i <= WIFI_ATTRIBUTE_RSSI_MONITOR_START; i++) {
 		if (attr[i]) {
 			switch (i) {
-			case WIFI_ATTRIBUTE_MAX_RSSI:
+			case WIFI_ATTRIBUTE_RSSI_MONITOR_MAX_RSSI:
 				rRSSIMonitor.max_rssi_value =
 					nla_get_u32(attr[i]);
 				break;
-			case WIFI_ATTRIBUTE_MIN_RSSI:
+			case WIFI_ATTRIBUTE_RSSI_MONITOR_MIN_RSSI:
 				rRSSIMonitor.min_rssi_value
 					= nla_get_u32(attr[i]);
 				break;

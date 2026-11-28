@@ -1438,8 +1438,8 @@
 
 #define CFG_SHOW_HIDDEN_NETWORK      1
 
-#ifndef CFG_abc123_CMD_BUF_DEBUG
-#define CFG_abc123_CMD_BUF_DEBUG 0
+#ifndef CFG_CMD_BUF_DEBUG
+#define CFG_CMD_BUF_DEBUG 0
 #endif
 
 #ifndef CFG_FTV_62866_PATCH
@@ -1492,6 +1492,21 @@
 #define CFG_FTV_76x3_PMF_CERT_FIX 0
 #endif
 
+/*------------------------------------------------------------------------------
+ * Enable more debug logs for OID timeout issues
+ *------------------------------------------------------------------------------
+ */
+#ifndef CFG_OID_TIMEOUT_DEBUG_LOG
+#define CFG_OID_TIMEOUT_DEBUG_LOG   0
+#endif
+
+/*------------------------------------------------------------------------------
+ * Flags of supported Vendor HAL version
+ *------------------------------------------------------------------------------
+ */
+#ifndef CFG_SUPPORT_OLD_VENDOR_HAL
+#define CFG_SUPPORT_OLD_VENDOR_HAL	0
+#endif
 /*******************************************************************************
  *                             D A T A   T Y P E S
  *******************************************************************************

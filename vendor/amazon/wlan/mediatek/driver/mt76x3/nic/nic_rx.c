@@ -93,6 +93,9 @@
  *                            P U B L I C   D A T A
  *******************************************************************************
  */
+extern uint8_t g_CMDID;
+extern uint8_t g_CMDSeq;
+extern uint32_t g_TimeTick_4;
 
 /*******************************************************************************
  *                           P R I V A T E   D A T A
@@ -1355,6 +1358,19 @@ void nicRxProcessForwardPkt(IN struct ADAPTER *prAdapter,
 		prSwRfb->pvPacket = NULL;
 		nicRxReturnRFB(prAdapter, prSwRfb);
 
+		/* Handle if prMsduInfo out of bss index range*/
+		if (prMsduInfo->ucBssIndex > MAX_BSSID_NUM) {
+			DBGLOG(QM, INFO,
+			    "Invalid bssidx:%u\n", prMsduInfo->ucBssIndex);
+			if (prMsduInfo->pfTxDoneHandler != NULL)
+				prMsduInfo->pfTxDoneHandler(prAdapter,
+						prMsduInfo,
+						TX_RESULT_DROPPED_IN_DRIVER);
+			nicTxReturnMsduInfo(prAdapter, prMsduInfo);
+			cnmPktFree(prAdapter, prMsduInfo);
+			return;
+		}
+
 		/* prMsduInfo->ucUserPriority is a tainted expression */
 		/* check its value before sending into TX queue */
 		if(prMsduInfo->ucUserPriority >= TX_DESC_TID_NUM){
@@ -2326,6 +2342,11 @@ void nicRxProcessEventPacket(IN struct ADAPTER *prAdapter,
 			prEvent->u2PacketLength - EVENT_HDR_WITHOUT_RXD_SIZE,
 			prSwRfb->u2PacketLen - sizeof(struct WIFI_EVENT));
 		goto done;
+	}
+
+	if ((prEvent->ucSeqNum == g_CMDSeq) &&
+		prEvent->ucEID == g_CMDID) {
+		g_TimeTick_4 = kalGetTimeTick();
 	}
 
 	/* Event handler table */

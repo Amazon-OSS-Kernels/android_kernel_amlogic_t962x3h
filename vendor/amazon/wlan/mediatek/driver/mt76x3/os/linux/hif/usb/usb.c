@@ -249,9 +249,14 @@ static void mtk_usb_disconnect(struct usb_interface *intf)
 #if (CFG_WLAN_RM_MUTEX_SUPPORT == 1)
 	mutex_lock(&wlanRemove_mutex);
 #endif
-	if (g_fgDriverProbed)
+	if (g_fgDriverProbed) {
+#if CFG_FTV_abc123_135_PATCH
+		// For corner case when HIF bus initiated disconnect / connect to reset
+		// the bus
+		fgIsResetting = TRUE;
+#endif
 		pfWlanRemove();
-
+	}
 	usb_set_intfdata(intf, NULL);
 	usb_put_dev(interface_to_usbdev(intf));
 

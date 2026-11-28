@@ -1169,6 +1169,10 @@ int wlanDoIOCTL(struct net_device *prDev,
 int wlanDoPrivIOCTL(struct net_device *prDev, struct ifreq *prIfReq,
 		void __user *prData, int i4Cmd)
 {
+	if (prData == NULL) {
+		DBGLOG(INIT, ERROR, "prData = Null\n");
+		return -EFAULT;
+	}
 	if (!prIfReq->ifr_data && prData) {
 		prIfReq->ifr_data = prData;
 	}
@@ -4262,12 +4266,6 @@ static void wlanRemove(void)
 
 	prWaitForResetComp = &rWaitForResetComp;
 
-#if CFG_FTV_abc123_135_PATCH
-	// For corner case when HIF bus initiated disconnect / connect to reset
-	// the bus
-	fgIsResetting = TRUE;
-#endif
-
 	if(waitForResetCompInit) {
 		reinit_completion(prWaitForResetComp);
 	}
@@ -4282,9 +4280,6 @@ static void wlanRemove(void)
 	ASSERT(u4WlanDevNum <= CFG_MAX_WLAN_DEVICES);
 	if (u4WlanDevNum == 0) {
 		DBGLOG(INIT, ERROR, "u4WlanDevNum = 0\n");
-#if CFG_FTV_abc123_135_PATCH
-		fgIsResetting = FALSE;
-#endif
 		goto WLAN_REMOVE_RETURN;
 	}
 #if (CFG_ENABLE_WIFI_DIRECT && CFG_MTK_ANDROID_WMT)
@@ -4358,10 +4353,11 @@ static void wlanRemove(void)
 	}
 #endif
 
-	//	Let the kernel stops sending data packet to wlan
-	//	Try to avoid the netdev_pick_tx crash
-
-	netif_tx_stop_all_queues(prDev);
+	// sync with kernel on TX datapath,
+	// avoid race issue in __dev_queue_xmit()
+	netif_carrier_off(prDev);
+	netif_tx_disable(prDev);
+	synchronize_net();
 
 	/* to avoid that wpa_supplicant/hostapd triogger new cfg80211 command */
 	prGlueInfo->u4ReadyFlag = 0;
@@ -4529,6 +4525,7 @@ static void wlanRemove(void)
 #endif
 
 WLAN_REMOVE_RETURN:
+	fgIsResetting = FALSE;
 	DBGLOG(INIT, STATE, "end\n");
 	atomic_set(&g_wlanRemoving, 0);
 
@@ -4549,7 +4546,7 @@ static int initWlan(void)
 	int ret = 0;
 	struct GLUE_INFO *prGlueInfo = NULL;
 
-	DBGLOG(INIT, INFO, "initWlan\n");
+	DBGLOG(INIT, STATE, "initWlan\n");
 	atomic_set(&g_wlanRemoving, 0);
 
 #ifdef CFG_DRIVER_INF_NAME_CHANGE
@@ -4601,6 +4598,7 @@ static int initWlan(void)
 
 	if (ret == -EIO) {
 		kalUninitIOBuffer();
+		DBGLOG(INIT, ERROR, "initWlan::Error(%X)\n", ret);
 		return ret;
 	}
 #if 0
@@ -4623,6 +4621,8 @@ static int initWlan(void)
 #ifdef CFG_GET_TEMPURATURE
 	wifi_temp_sensor_init();
 #endif
+	DBGLOG(INIT, STATE, "initWlan::End(%X)\n", ret);
+
 	return ret;
 }				/* end of initWlan() */
 

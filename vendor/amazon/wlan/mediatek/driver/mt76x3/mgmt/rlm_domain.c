@@ -4040,6 +4040,7 @@ void rlmDomainSendInfoToFirmware(IN struct ADAPTER *prAdapter)
 	if (!regd_is_single_sku_en())
 		return; /*not support single sku*/
 
+	kalMemZero(&request, sizeof(request));
 	if (g_mtk_regd_control.isEfuseCountryCodeUsed) {
 		request.initiator = NL80211_REGDOM_SET_BY_DRIVER;
 		prReq = &request;

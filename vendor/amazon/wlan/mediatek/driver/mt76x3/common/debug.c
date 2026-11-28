@@ -456,6 +456,7 @@ void wlanPrintFwLog(uint8_t *pucLogContent,
 #define DBG_LOG_BUF_SIZE 128
 
 	int8_t aucLogBuffer[DBG_LOG_BUF_SIZE];
+	int32_t i4BufIndex;
 	va_list args;
 
 	if (u2MsgSize > DEBUG_MSG_SIZE_MAX - 1) {
@@ -482,11 +483,18 @@ void wlanPrintFwLog(uint8_t *pucLogContent,
 			break;
 		/* Only 128 Bytes is available to print in driver */
 		va_start(args, pucFmt);
-		vsnprintf(aucLogBuffer, sizeof(aucLogBuffer) - 1, pucFmt,
+		i4BufIndex = vsnprintf(aucLogBuffer, sizeof(aucLogBuffer) - 1, pucFmt,
 			  args);
 		va_end(args);
 		aucLogBuffer[DBG_LOG_BUF_SIZE - 1] = '\0';
-		LOG_FUNC("%s\n", aucLogBuffer);
+		if (i4BufIndex >= sizeof(aucLogBuffer) || i4BufIndex < 0)
+		{
+			LOG_FUNC("Output was truncated."
+				" Total chars to be written %d bufsize %d\n",
+				i4BufIndex, sizeof(aucLogBuffer)-1);
+		} else {
+			LOG_FUNC("%s\n", aucLogBuffer);
+		}
 		break;
 	case DEBUG_MSG_TYPE_MEM8:
 		firmwareHexDump("fw data:", DUMP_PREFIX_ADDRESS,

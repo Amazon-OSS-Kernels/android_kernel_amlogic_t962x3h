@@ -2039,7 +2039,7 @@ int mtk_p2p_cfg80211_channel_switch(struct wiphy *wiphy,
 
 		/* Set CSA IE parameters */
 		prAdapter->rWifiVar.fgCsaInProgress = TRUE;
-		prAdapter->rWifiVar.ucChannelSwitchMode = 1;
+		prAdapter->rWifiVar.ucChannelSwitchMode = params->block_tx;
 		prAdapter->rWifiVar.ucNewChannelNumber =
 			nicFreq2ChannelNum(
 				params->chandef.chan->center_freq * 1000);

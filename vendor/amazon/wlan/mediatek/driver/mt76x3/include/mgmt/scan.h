@@ -947,4 +947,6 @@ void scanLogCacheFlushBSS(struct LINK *prList, enum ENUM_SCAN_LOG_PREFIX prefix,
 void scanLogCacheFlushAll(struct SCAN_LOG_CACHE *prScanLogCache,
 	enum ENUM_SCAN_LOG_PREFIX prefix, const uint16_t logBufLen);
 
+const char *SSID2STR(char *ssid_txt, size_t ssid_txt_len,
+	const uint8_t *ssid, uint8_t ssid_len);
 #endif /* _SCAN_H */

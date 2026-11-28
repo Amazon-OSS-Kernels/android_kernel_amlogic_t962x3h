@@ -2625,6 +2625,16 @@ static uint8_t rlmRecIeInfoForClient(struct ADAPTER *prAdapter,
 
 			prCSAIE = (struct IE_CHANNEL_SWITCH *)pucIE;
 
+			if (prBssInfo->ucPrimaryChannel ==
+					prCSAIE->ucNewChannelNum) {
+				DBGLOG(RLM, WARN,
+					"[CSA] BSS: " MACSTR
+					" already at channel %u\n",
+					MAC2STR(prBssInfo->aucBSSID),
+					prCSAIE->ucNewChannelNum);
+				break;
+			}
+
 			DBGLOG(RLM, INFO, "[Ch] Count=%d\n",
 			       prCSAIE->ucChannelSwitchCount);
 
@@ -4793,6 +4803,16 @@ void rlmProcessSpecMgtAction(struct ADAPTER *prAdapter, struct SW_RFB *prSwRfb)
 				ucCurrentCsaCount =
 					prChannelSwitchAnnounceIE->
 						ucChannelSwitchCount;
+
+				if (prBssInfo->ucPrimaryChannel ==
+						prChannelSwitchAnnounceIE->ucNewChannelNum) {
+					DBGLOG(RLM, WARN,
+						"[ECSA] BSS: " MACSTR
+						" already at channel %u\n",
+						MAC2STR(prBssInfo->aucBSSID),
+						prChannelSwitchAnnounceIE->ucNewChannelNum);
+					break;
+				}
 
 				if (prChannelSwitchAnnounceIE
 					    ->ucChannelSwitchMode == 1) {

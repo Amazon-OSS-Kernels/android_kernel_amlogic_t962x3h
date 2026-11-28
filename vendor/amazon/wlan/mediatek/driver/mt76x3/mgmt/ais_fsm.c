@@ -681,10 +681,6 @@ void aisFsmStateInit_JOIN(IN struct ADAPTER *prAdapter,
 		/* reset BTM Params when do first connection */
 		aisResetBssTranstionMgtParam(prAisSpecificBssInfo);
 
-		/* Update Bss info before join */
-		prAisBssInfo->eBand = prBssDesc->eBand;
-		prAisBssInfo->ucPrimaryChannel = prBssDesc->ucChannelNum;
-
 	} else {
 		ASSERT(prBssDesc->eBSSType == BSS_TYPE_INFRASTRUCTURE);
 
@@ -717,6 +713,10 @@ void aisFsmStateInit_JOIN(IN struct ADAPTER *prAdapter,
 		prStaRec->ucTxAuthAssocRetryLimit =
 		    TX_AUTH_ASSOCI_RETRY_LIMIT_FOR_ROAMING;
 	}
+
+	/* Update Bss info before join */
+	prAisBssInfo->eBand = prBssDesc->eBand;
+	prAisBssInfo->ucPrimaryChannel = prBssDesc->ucChannelNum;
 
 	/* 4 <4> Use an appropriate Authentication Algorithm
 	 * Number among the ucAvailableAuthTypes

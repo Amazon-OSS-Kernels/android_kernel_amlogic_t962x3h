@@ -791,6 +791,11 @@ union DELAY_INT_CFG_STRUCT {
 /* 4 Device to Host Receive Mailbox 2 Register */
 #define MCR_D2HRM2R                         0x0080
 
+/* 4 Device to Host Receive Mailbox 4 Register */
+#define MCR_D2HRM4R                         0x0178
+
+/* 4 Device to Host Receive Mailbox 5 Register */
+#define MCR_D2HRM5R                         0x017c
 
 /* 4 WLAN RX Packet Length Register */
 #define MCR_WRPLR                           0x0090

@@ -5785,14 +5785,18 @@ p2pFuncComposeBeaconProbeRspTemplate(IN struct ADAPTER *prAdapter,
 		if (fgIsProbeRsp) {
 			ASSERT_BREAK(prP2pProbeRspInfo != NULL);
 
-			if (!prP2pProbeRspInfo->prProbeRspMsduTemplate)
-				cnmMgtPktFree(prAdapter,
-				prP2pProbeRspInfo->prProbeRspMsduTemplate);
+			cnmMgtPktFree(prAdapter,
+			prP2pProbeRspInfo->prProbeRspMsduTemplate);
 
 			prP2pProbeRspInfo->prProbeRspMsduTemplate =
 				cnmMgtPktAlloc(prAdapter, u4BcnBufLen);
 
 			prMsduInfo = prP2pProbeRspInfo->prProbeRspMsduTemplate;
+
+			if (prMsduInfo == NULL) {
+				rWlanStatus = WLAN_STATUS_FAILURE;
+				break;
+			}
 
 			prMsduInfo->eSrc = TX_PACKET_MGMT;
 			prMsduInfo->ucStaRecIndex = 0xFF;

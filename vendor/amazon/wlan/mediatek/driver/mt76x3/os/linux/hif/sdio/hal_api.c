@@ -108,7 +108,7 @@
 *                           P R I V A T E   D A T A
 ********************************************************************************
 */
-
+static uint32_t u32RescheduleCnt = 0;
 /*******************************************************************************
 *                                 M A C R O S
 ********************************************************************************
@@ -270,6 +270,12 @@ halRxWaitResponse(IN struct ADAPTER *prAdapter, IN uint8_t ucPortIdx, OUT uint8_
 
 #if (CFG_ENABLE_READ_EXTRA_4_BYTES == 1)
 #if CFG_SDIO_RX_AGG
+			/* If rx enhanced mode is enabled, need to read enhanced mode information
+			*   even if don't need this, because hw will error.
+			*/
+#if CFG_SDIO_RX_ENHANCE
+			u4PktLen += sizeof(struct ENHANCE_MODE_DATA_STRUCT);
+#endif
 			/* decide copy length */
 			if (u4PktLen > u4MaxRespBufferLen)
 				u4CpyLen = u4MaxRespBufferLen;
@@ -589,6 +595,13 @@ void halSetFWOwn(IN struct ADAPTER *prAdapter, IN u_int8_t fgEnableGlobalInt)
 
 	/* Decrease Block to Enter Low Power Semaphore count */
 	GLUE_DEC_REF_CNT(prAdapter->u4PwrCtrlBlockCnt);
+
+	/* During core dump, can't issue fw own, will result
+	 * driver own fail (MCU can't process it).
+	 */
+	if (prAdapter->fgN9AssertDumpOngoing == TRUE) {
+		goto unlock;
+	}
 
 	if (prAdapter->u4PwrCtrlBlockCnt != 0) {
 		DBGLOG(INIT, TRACE, "prAdapter->u4PwrCtrlBlockCnt = %d\n",
@@ -2125,6 +2138,7 @@ void halDumpIntLog(IN struct ADAPTER *prAdapter)
 			prIntSts->rRxInfo.u.u2NumValidRx0Len, prIntSts->rRxInfo.u.u2NumValidRx1Len);
 		DBGLOG_MEM32(INTR, ERROR, &prIntLog->au2RxPktLen[0], sizeof(uint16_t) * HIF_RX_MAX_AGG_NUM);
 		DBGLOG_MEM32(INTR, ERROR, &prIntLog->au4RxPktInfo[0], sizeof(uint32_t) * HIF_RX_MAX_AGG_NUM);
+		DBGLOG_MEM32(INTR, ERROR, &prIntLog->au4Rxd[0], sizeof(prIntLog->au4Rxd));
 		DBGLOG_MEM32(INTR, ERROR, prIntSts, sizeof(struct ENHANCE_MODE_DATA_STRUCT));
 	}
 
@@ -2285,15 +2299,26 @@ u_int8_t halDeAggErrorCheck(struct ADAPTER *prAdapter,
 
 	/* Rx buffer boundary check */
 	if ((pucPktAddr + ALIGN_4(u2PktLength + HIF_RX_HW_APPENDED_LEN)) >= pucRxBufEnd)
+	{
+		DBGLOG(RX, ERROR,"Rx buffer boundary check fail,PktAddr:0x%x PktTotalLen:0x%x PktLen:0x%x RxBufEnd:0x%x\n",
+			pucPktAddr, prRxBuf->u4PktTotalLength, u2PktLength, pucRxBufEnd);
 		return TRUE;
+	}
 
 	/* Rx packet min length check */
 	if (u2PktLength <= prChipInfo->rxd_size)
+	{
+		DBGLOG(RX, ERROR,"Rx packet min length check fail,PktLength = %x,rxd_size = %x\n",
+		u2PktLength,prChipInfo->rxd_size);
 		return TRUE;
+	}
 
 	/* Rx packet max length check */
 	if (u2PktLength >= CFG_RX_MAX_PKT_SIZE)
+	{
+		DBGLOG(RX, ERROR,"Rx packet max length check fail,PktLength = %x\n",u2PktLength);
 		return TRUE;
+	}
 
 	return FALSE;
 }
@@ -2327,6 +2352,7 @@ u_int8_t halDeAggRxPktProc(struct ADAPTER *prAdapter,
 	u_int8_t fgDeAggErr = FALSE;
 	struct SDIO_INT_LOG_T *prIntLog;
 	uint64_t u8Current = 0;
+	uint32_t delay = 0;
 
 	KAL_SPIN_LOCK_DECLARATION();
 	SDIO_TIME_INTERVAL_DEC();
@@ -2350,6 +2376,7 @@ u_int8_t halDeAggRxPktProc(struct ADAPTER *prAdapter,
 				&prSwRfb->rQueEntry);
 		}
 		fgReschedule = FALSE;
+		u32RescheduleCnt = 0;
 	}
 	KAL_RELEASE_SPIN_LOCK(prAdapter, SPIN_LOCK_RX_FREE_QUE);
 
@@ -2360,6 +2387,23 @@ u_int8_t halDeAggRxPktProc(struct ADAPTER *prAdapter,
 						  (struct QUE_ENTRY *)prRxBuf);
 
 		mutex_unlock(&prHifInfo->rRxDeAggQueMutex);
+
+		/* delay 1ms for consecutive 8 reschedule, max 7ms,
+                 * to make main_thread have time to free SWRFB */
+		delay = (u32RescheduleCnt  >> 3) & 7;
+		if (delay) {
+			kalUsleep_range(delay * 1000, delay * 1000);
+		}
+		u32RescheduleCnt++;
+		if (1 == (u32RescheduleCnt & 0xF)) {
+			DBGLOG_LIMITED(RX, ERROR,
+				"Resch, FreeRFB:%d, AllocFail:%d, PktCnt:%u, ReschCnt:%u, delay:%u\n",
+				prRxCtrl->rFreeSwRfbList.u4NumElem,
+				prRxCtrl->rIndicatedRfbList.u4NumElem,
+				prRxBuf->u4PktCount,
+				u32RescheduleCnt,
+				delay);
+		}
 
 		/* Reschedule this work */
 		if ((prAdapter->prGlueInfo->ulFlag & GLUE_FLAG_HALT) == 0)
@@ -2377,6 +2421,10 @@ u_int8_t halDeAggRxPktProc(struct ADAPTER *prAdapter,
 
 	SDIO_REC_TIME_START();
 	for (i = 0; i < prRxBuf->u4PktCount; i++) {
+		// save rxd 4DWs
+		kalMemCopy(prIntLog->au4Rxd[i % 4],
+				pucSrcAddr, 4 * sizeof(uint32_t));
+
 		/* Rx de-aggregation check */
 		if (halDeAggErrorCheck(prAdapter, prRxBuf, pucSrcAddr)) {
 			fgDeAggErr = TRUE;
@@ -2507,8 +2555,8 @@ void halDeAggRxPktWorker(struct work_struct *work)
 	mutex_unlock(&prHifInfo->rRxDeAggQueMutex);
 	while (prRxBuf) {
 		bRescheduled = halDeAggRxPktProc(prAdapter, prRxBuf);
+
 		if (bRescheduled) {
-			DBGLOG(RX, WARN, "halDeAggRxPktProc return rescheduled\n");
 			return;
 		}
 
@@ -2610,7 +2658,7 @@ uint32_t halHifPowerOffWifi(IN struct ADAPTER *prAdapter)
 void halPollDbgCr(IN struct ADAPTER *prAdapter, IN uint32_t u4LoopCount)
 {
 	uint32_t au4Value[] = {MCR_WCIR, MCR_WHLPCR, MCR_D2HRM2R};
-	uint32_t au4Value1[] = {MCR_WHIER, MCR_D2HRM0R, MCR_D2HRM1R};
+	uint32_t au4Value1[] = {MCR_WHIER, MCR_D2HRM0R, MCR_D2HRM1R, MCR_D2HRM4R, MCR_D2HRM5R};
 	uint32_t u4Loop = 0;
 	uint32_t u4Data = 0;
 	uint8_t i = 0, fgResult;
@@ -2637,10 +2685,9 @@ void halPollDbgCr(IN struct ADAPTER *prAdapter, IN uint32_t u4LoopCount)
 		for (i = 0; i < sizeof(au4Value1)/sizeof(uint32_t); i++)
 			HAL_MCR_RD(prAdapter, au4Value1[i], &au4Value1[i]);
 
-		DBGLOG(REQ, WARN, "MCR_WHIER:0x%x, MCR_D2HRM0R:0x%x",
-			au4Value1[0], au4Value1[1]);
-		DBGLOG(REQ, WARN, "MCR_D2HRM1R:0x%x\n",
-			au4Value1[2]);
+		DBGLOG(REQ, WARN, "WHIER:0x%x,D2HRM0R:0x%x,D2HRM1R:0x%x," \
+			"D2HRM4R:0x%x,D2HRM5R:0x%x\n",
+			au4Value1[0], au4Value1[1], au4Value1[2], au4Value1[3], au4Value1[4]);
 	}
 
 #if MTK_WCN_HIF_SDIO

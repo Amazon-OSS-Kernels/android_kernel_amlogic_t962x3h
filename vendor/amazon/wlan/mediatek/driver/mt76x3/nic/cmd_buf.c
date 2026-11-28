@@ -154,7 +154,7 @@ void cmdBufDumpCmdQueue(struct QUE *prQueue,
 	struct CMD_INFO *prCmdInfo = (struct CMD_INFO *)
 				     QUEUE_GET_HEAD(prQueue);
 
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 	DBGLOG(NIC, STATE, "Dump CMD info for %s, Elem number:%u\n",
 	       queName, prQueue->u4NumElem);
 #else
@@ -167,7 +167,7 @@ void cmdBufDumpCmdQueue(struct QUE *prQueue,
 		prCmdInfo1 = (struct CMD_INFO *)QUEUE_GET_NEXT_ENTRY((
 					struct QUE_ENTRY *)prCmdInfo);
 		if (!prCmdInfo1) {
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 			DBGLOG(NIC, STATE, "CID:%d SEQ:%d\n", prCmdInfo->ucCID,
 			       prCmdInfo->ucCmdSeqNum);
 #else
@@ -179,7 +179,7 @@ void cmdBufDumpCmdQueue(struct QUE *prQueue,
 		prCmdInfo2 = (struct CMD_INFO *)QUEUE_GET_NEXT_ENTRY((
 					struct QUE_ENTRY *)prCmdInfo1);
 		if (!prCmdInfo2) {
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 			DBGLOG(NIC, STATE, "CID:%d, SEQ:%d; CID:%d, SEQ:%d\n",
 			       prCmdInfo->ucCID,
 			       prCmdInfo->ucCmdSeqNum, prCmdInfo1->ucCID,
@@ -195,7 +195,7 @@ void cmdBufDumpCmdQueue(struct QUE *prQueue,
 		prCmdInfo3 = (struct CMD_INFO *)QUEUE_GET_NEXT_ENTRY((
 					struct QUE_ENTRY *)prCmdInfo2);
 		if (!prCmdInfo3) {
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 			DBGLOG(NIC, STATE,
 			       "CID:%d, SEQ:%d; CID:%d, SEQ:%d; CID:%d, SEQ:%d\n",
 			       prCmdInfo->ucCID,
@@ -213,7 +213,7 @@ void cmdBufDumpCmdQueue(struct QUE *prQueue,
 #endif
 			break;
 		}
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 		DBGLOG(NIC, STATE,
 		       "CID:%d, SEQ:%d; CID:%d, SEQ:%d; CID:%d, SEQ:%d; CID:%d, SEQ:%d\n",
 		       prCmdInfo->ucCID, prCmdInfo->ucCmdSeqNum,
@@ -249,7 +249,7 @@ struct CMD_INFO *cmdBufAllocateCmdInfo(IN struct ADAPTER
 				       *prAdapter, IN uint32_t u4Length)
 {
 	struct CMD_INFO *prCmdInfo;
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 	extern uint32_t qmDumpQueueStatusLog(IN struct ADAPTER *prAdapter);
 #endif
 
@@ -302,7 +302,7 @@ struct CMD_INFO *cmdBufAllocateCmdInfo(IN struct ADAPTER
 		cmdBufDumpCmdQueue(prCmdQue, "waiting Tx CMD queue");
 		cmdBufDumpCmdQueue(prPendingCmdQue,
 				   "waiting response CMD queue");
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 		qmDumpQueueStatusLog(prAdapter);
 		DBGLOG(NIC, STATE, "Tc4 number:%d\n",
 		       prTc->au4FreeBufferCount[TC4_INDEX]);

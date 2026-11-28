@@ -112,6 +112,13 @@
 #if DBG
 int allocatedMemSize;
 #endif
+uint8_t g_CMDID = 0;
+uint8_t g_CMDSeq = 0;
+extern uint32_t g_TimeTick_0;
+extern uint32_t g_TimeTick_1;
+extern uint32_t g_TimeTick_2;
+extern uint32_t g_TimeTick_3;
+extern uint32_t g_TimeTick_4;
 
 /*******************************************************************************
  *                           P R I V A T E   D A T A
@@ -2841,9 +2848,18 @@ kalOidComplete(IN struct GLUE_INFO *prGlueInfo,
 
 	if (rOidStatus == WLAN_STATUS_SUCCESS)
 		DBGLOG(INIT, TRACE, "Complete OID, status:success\n");
-	else
+	else {
 		DBGLOG(INIT, WARN, "Complete OID, status:0x%08x\n",
 		       rOidStatus);
+		DBGLOG(INIT, WARN, "intentionally dump stack\n");
+		dump_stack();
+		DBGLOG(INIT, ERROR, "kalenqueue start timer time :%u\n",g_TimeTick_0);
+		DBGLOG(INIT, ERROR, "nicTxCmd time :%u\n",g_TimeTick_1);
+		DBGLOG(INIT, ERROR, "Enter kalDevWriteCmd time :%u\n",g_TimeTick_2);
+		DBGLOG(INIT, ERROR, "Leave kalDevWriteCmd time :%u\n",g_TimeTick_3);
+		DBGLOG(INIT, ERROR, "nicRxProcessEventPacket time :%u\n",g_TimeTick_4);
+		DBGLOG(INIT, ERROR, "Current time :%u\n",kalGetTimeTick());
+	}
 
 	/* else let it timeout on kalIoctl entry */
 }
@@ -3069,7 +3085,7 @@ kalIoctl(IN struct GLUE_INFO *prGlueInfo,
 	prIoReq->u4Flag = fgCmd;
 
 	if (prGlueInfo->rPendComp.done > 1)
-		DBGLOG(INIT, WARN, "[%pf] abnormal done(%d) field in prGlueInfo->rPendComp\n",
+		DBGLOG(INIT, WARN, "[%ps] abnormal done(%d) field in prGlueInfo->rPendComp\n",
 					pfnOidHandler, prGlueInfo->rPendComp.done);
 	reinit_completion(&prGlueInfo->rPendComp);
 
@@ -3109,8 +3125,16 @@ kalIoctl(IN struct GLUE_INFO *prGlueInfo,
 			ret = prGlueInfo->rPendStatus;
 		else
 			ret = prIoReq->rStatus;
-		if (ret != WLAN_STATUS_SUCCESS)
-			DBGLOG(OID, WARN, "kalIoctl: ret ErrCode: 0x%X\n", ret);
+		if (ret != WLAN_STATUS_SUCCESS) {
+			DBGLOG(OID, WARN, "kalIoctl: ret ErrCode: %x called from [%ps]\n",
+				ret, pfnOidHandler);
+
+			// dump_stack only on DBGLOG(OID, INFO)
+			if(aucDebugModule[DBG_OID_IDX] & DBG_CLASS_INFO) {
+				DBGLOG(OID, INFO, "intentionally dump stack\n");
+				dump_stack();
+			}
+		}
 	} else {
 
 #if 0
@@ -4541,6 +4565,11 @@ void kalEnqueueCommand(IN struct GLUE_INFO *prGlueInfo,
 	       prCmdInfo->eCmdType, prCmdInfo->ucCID,
 	       prCmdInfo->ucCmdSeqNum);
 
+	if (prCmdInfo->fgIsOid) {
+		g_CMDID = prCmdInfo->ucCID;
+		g_CMDSeq = prCmdInfo->ucCmdSeqNum;
+	}
+
 	GLUE_ACQUIRE_SPIN_LOCK(prGlueInfo, SPIN_LOCK_CMD_QUE);
 	QUEUE_INSERT_TAIL(prCmdQue, prQueueEntry);
 	GLUE_INC_REF_CNT(prGlueInfo->i4TxPendingCmdNum);
@@ -5588,10 +5617,6 @@ kalRemainOnChannelExpired(IN struct GLUE_INFO *prGlueInfo,
 	struct ieee80211_channel *prChannel = NULL;
 	enum nl80211_channel_type rChannelType;
 
-	ucChannelNum =
-		wlanGetChannelNumberByNetwork(prGlueInfo->prAdapter,
-			prGlueInfo->prAdapter->prAisBssInfo->ucBssIndex);
-
 	if (prGlueInfo->fgIsRegistered == TRUE) {
 		if (ucChannelNum <= 14) {
 			prChannel =
@@ -6128,6 +6153,11 @@ void kalSetNetAddressFromInterface(IN struct GLUE_INFO
 
 	prNetDevPrivate = (struct NETDEV_PRIVATE_GLUE_INFO *)
 			  netdev_priv(prDev);
+
+	if (prGlueInfo == NULL || prGlueInfo->prAdapter == NULL) {
+		DBGLOG(REQ, WARN, "prGlueInfo or prAdapter is NULL\n");
+		return;
+	}
 
 	if (prNetDevPrivate->prGlueInfo != prGlueInfo)
 		DBGLOG(REQ, WARN, "%s: unexpected prGlueInfo(0x%p)!\n",

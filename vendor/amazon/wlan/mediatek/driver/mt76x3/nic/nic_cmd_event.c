@@ -2064,17 +2064,35 @@ int32_t GetIQData(struct ADAPTER *prAdapter,
 	int32_t ret = -1;
 	int32_t rv;
 	struct file *file = NULL;
+	int32_t i4BufIndex;
 
 	*prIQAry = prAdapter->rIcapInfo.au4IQData;
 
 	/* sprintf(aucPath, "/pattern.txt");             // CSD's Pattern */
-	snprintf(aucPath,
-		sizeof(aucPath), "/tmp/dump_out_%05hu_WF%u.txt",
-		prAdapter->rIcapInfo.u2DumpIndex - 1, u4GetWf1);
+	i4BufIndex = snprintf(aucPath,
+			sizeof(aucPath), "/tmp/dump_out_%05hu_WF%u.txt",
+			prAdapter->rIcapInfo.u2DumpIndex - 1, u4GetWf1);
+
+	if (i4BufIndex >= sizeof(aucPath) || i4BufIndex < 0)
+	{
+		DBGLOG(INIT, ERROR, "Output was truncated."
+				" Total chars to be written %d bufsize %d\n",
+				i4BufIndex, sizeof(aucPath)-1);
+		return ret;
+	}
+
 	if (kalCheckPath(aucPath) == -1) {
-		snprintf(aucPath, sizeof(aucPath),
+		i4BufIndex = snprintf(aucPath, sizeof(aucPath),
 			"/data/dump_out_%05hu_WF%u.txt",
 			prAdapter->rIcapInfo.u2DumpIndex - 1, u4GetWf1);
+
+		if (i4BufIndex >= sizeof(aucPath) || i4BufIndex < 0)
+		{
+			DBGLOG(INIT, ERROR, "Output was truncated."
+				" Total chars to be written %d bufsize %d\n",
+				i4BufIndex, sizeof(aucPath)-1);
+			return ret;
+		}
 	}
 
 	DBGLOG(INIT, INFO,
@@ -2650,12 +2668,20 @@ void nicEventQueryMemDump(IN struct ADAPTER *prAdapter,
 	static uint8_t aucPath[256];
 	static uint8_t aucPath_done[300];
 	static uint32_t u4CurTimeTick;
+	int32_t i4BufIndex;
 
 	ASSERT(prAdapter);
 	ASSERT(pucEventBuf);
 
-	snprintf(aucPath, sizeof(aucPath), "/dump_%05hu.hex",
-		prAdapter->rIcapInfo.u2DumpIndex);
+	i4BufIndex = snprintf(aucPath, sizeof(aucPath), "/dump_%05hu.hex",
+			prAdapter->rIcapInfo.u2DumpIndex);
+	if (i4BufIndex >= sizeof(aucPath) || i4BufIndex < 0)
+	{
+		DBGLOG(INIT, ERROR, "Output was truncated."
+				" Total chars to be written %d bufsize %d\n",
+				i4BufIndex, sizeof(aucPath)-1);
+		return;
+	}
 
 	if (u4EventBufLen < sizeof(struct EVENT_DUMP_MEM))
 	{
@@ -2676,8 +2702,15 @@ void nicEventQueryMemDump(IN struct ADAPTER *prAdapter,
 
 	if (kalCheckPath(aucPath) == -1) {
 		kalMemSet(aucPath, 0x00, 256);
-		snprintf(aucPath, sizeof(aucPath), "/data/dump_%05hu.hex",
-			prAdapter->rIcapInfo.u2DumpIndex);
+		i4BufIndex = snprintf(aucPath, sizeof(aucPath), "/data/dump_%05hu.hex",
+				prAdapter->rIcapInfo.u2DumpIndex);
+		if (i4BufIndex >= sizeof(aucPath) || i4BufIndex < 0)
+		{
+			DBGLOG(INIT, ERROR, "Output was truncated."
+				" Total chars to be written %d bufsize %d\n",
+				i4BufIndex, sizeof(aucPath)-1);
+			return;
+		}
 	}
 
 	if (prEventDumpMem->ucFragNum == 1) {
@@ -2691,13 +2724,27 @@ void nicEventQueryMemDump(IN struct ADAPTER *prAdapter,
 		/* if blbist mkdir undre /data/blbist,
 		 * the dump files wouls put on it
 		 */
-		snprintf(aucPath, sizeof(aucPath), "/dump_%05hu.hex",
-			prAdapter->rIcapInfo.u2DumpIndex);
+		i4BufIndex = snprintf(aucPath, sizeof(aucPath), "/dump_%05hu.hex",
+				prAdapter->rIcapInfo.u2DumpIndex);
+		if (i4BufIndex >= sizeof(aucPath) || i4BufIndex < 0)
+		{
+			DBGLOG(INIT, ERROR, "Output was truncated."
+				" Total chars to be written %d bufsize %d\n",
+				i4BufIndex, sizeof(aucPath)-1);
+			return;
+		}
 		if (kalCheckPath(aucPath) == -1) {
 			kalMemSet(aucPath, 0x00, 256);
-			snprintf(aucPath,
-				sizeof(aucPath), "/data/dump_%05hu.hex",
-				prAdapter->rIcapInfo.u2DumpIndex);
+			i4BufIndex = snprintf(aucPath,
+					sizeof(aucPath), "/data/dump_%05hu.hex",
+					prAdapter->rIcapInfo.u2DumpIndex);
+			if (i4BufIndex >= sizeof(aucPath) || i4BufIndex < 0)
+			{
+				DBGLOG(INIT, ERROR, "Output was truncated."
+					" Total chars to be written %d bufsize %d\n",
+					i4BufIndex, sizeof(aucPath)-1);
+				return;
+			}
 		}
 #else
 		kal_sprintf_ddk(aucPath, sizeof(aucPath),
@@ -2731,13 +2778,30 @@ void nicEventQueryMemDump(IN struct ADAPTER *prAdapter,
 		prAdapter->rIcapInfo.fgIcapEnable = FALSE;
 		prAdapter->rIcapInfo.fgCaptureDone = TRUE;
 
-		snprintf(aucPath_done,
+		i4BufIndex = snprintf(aucPath_done,
 			sizeof(aucPath_done), "/file_dump_done.txt");
+
+		if (i4BufIndex >= sizeof(aucPath_done) || i4BufIndex < 0)
+		{
+			DBGLOG(INIT, ERROR, "Output was truncated."
+				" Total chars to be written %d bufsize %d\n",
+				i4BufIndex, sizeof(aucPath_done)-1);
+			return;
+		}
+
 		if (kalCheckPath(aucPath_done) == -1) {
 			kalMemSet(aucPath_done, 0x00, 256);
-			snprintf(aucPath_done,
-				sizeof(aucPath_done),
-				"/data/file_dump_done.txt");
+			i4BufIndex = snprintf(aucPath_done,
+					sizeof(aucPath_done),
+					"/data/file_dump_done.txt");
+
+			if (i4BufIndex >= sizeof(aucPath_done) || i4BufIndex < 0)
+			{
+				DBGLOG(INIT, ERROR, "Output was truncated."
+					" Total chars to be written %d bufsize %d\n",
+					i4BufIndex, sizeof(aucPath_done)-1);
+				return;
+			}
 		}
 		DBGLOG(INIT, INFO, ": ==> gen done_file\n");
 		kalWriteToFile(aucPath_done, FALSE, aucPath_done,
@@ -4855,6 +4919,7 @@ void nicExtEventQueryMemDump(IN struct ADAPTER *prAdapter,
 	static uint8_t aucPath[256];
 	static uint8_t aucPath_done[300];
 	static uint32_t u4CurTimeTick;
+	int32_t i4BufIndex;
 
 	ASSERT(prAdapter);
 	ASSERT(pucEventBuf);
@@ -4868,18 +4933,33 @@ void nicExtEventQueryMemDump(IN struct ADAPTER *prAdapter,
 		return;
 	}
 
-	snprintf(aucPath,
-		sizeof(aucPath), "/dump_%05hu.hex",
-		prAdapter->rIcapInfo.u2DumpIndex);
+	i4BufIndex = snprintf(aucPath,
+			sizeof(aucPath), "/dump_%05hu.hex",
+			prAdapter->rIcapInfo.u2DumpIndex);
+
+	if (i4BufIndex >= sizeof(aucPath) || i4BufIndex < 0)
+	{
+		DBGLOG(INIT, ERROR, "Output was truncated."
+				" Total chars to be written %d bufsize %d\n",
+				i4BufIndex, sizeof(aucPath)-1);
+		return;
+	}
 
 	prEventDumpMem = (struct EXT_EVENT_RBIST_DUMP_DATA_T *)
 			 pucEventBuf;
 
 	if (kalCheckPath(aucPath) == -1) {
 		kalMemSet(aucPath, 0x00, 256);
-		snprintf(aucPath,
-			sizeof(aucPath), "/data/dump_%05hu.hex",
-			prAdapter->rIcapInfo.u2DumpIndex);
+		i4BufIndex = snprintf(aucPath,
+				sizeof(aucPath), "/data/dump_%05hu.hex",
+				prAdapter->rIcapInfo.u2DumpIndex);
+		if (i4BufIndex >= sizeof(aucPath) || i4BufIndex < 0)
+		{
+			DBGLOG(INIT, ERROR, "Output was truncated."
+				" Total chars to be written %d bufsize %d\n",
+				i4BufIndex, sizeof(aucPath)-1);
+			return;
+		}
 	}
 
 	if (prEventDumpMem->u4PktNum == 0) {
@@ -4893,14 +4973,28 @@ void nicExtEventQueryMemDump(IN struct ADAPTER *prAdapter,
 		/* if blbist mkdir undre /data/blbist,
 		 * the dump files wouls put on it
 		 */
-		snprintf(aucPath,
-			sizeof(aucPath), "/dump_%05hu.hex",
-			prAdapter->rIcapInfo.u2DumpIndex);
+		i4BufIndex = snprintf(aucPath,
+				sizeof(aucPath), "/dump_%05hu.hex",
+				prAdapter->rIcapInfo.u2DumpIndex);
+		if (i4BufIndex >= sizeof(aucPath) || i4BufIndex < 0)
+		{
+			DBGLOG(INIT, ERROR, "Output was truncated."
+				" Total chars to be written %d bufsize %d\n",
+				i4BufIndex, sizeof(aucPath)-1);
+			return;
+		}
 		if (kalCheckPath(aucPath) == -1) {
 			kalMemSet(aucPath, 0x00, 256);
-			snprintf(aucPath,
-				sizeof(aucPath), "/data/dump_%05hu.hex",
-				prAdapter->rIcapInfo.u2DumpIndex);
+			i4BufIndex = snprintf(aucPath,
+					sizeof(aucPath), "/data/dump_%05hu.hex",
+					prAdapter->rIcapInfo.u2DumpIndex);
+			if (i4BufIndex >= sizeof(aucPath) || i4BufIndex < 0)
+			{
+				DBGLOG(INIT, ERROR, "Output was truncated."
+					" Total chars to be written %d bufsize %d\n",
+					i4BufIndex, sizeof(aucPath)-1);
+				return;
+			}
 		}
 #else
 		/* TODO: check Address */
@@ -4932,13 +5026,27 @@ void nicExtEventQueryMemDump(IN struct ADAPTER *prAdapter,
 		prAdapter->rIcapInfo.fgIcapEnable = FALSE;
 		prAdapter->rIcapInfo.fgCaptureDone = TRUE;
 
-		snprintf(aucPath_done,
-			sizeof(aucPath_done), "/file_dump_done.txt");
+		i4BufIndex = snprintf(aucPath_done,
+				sizeof(aucPath_done), "/file_dump_done.txt");
+		if (i4BufIndex >= sizeof(aucPath_done) || i4BufIndex < 0)
+		{
+			DBGLOG(INIT, ERROR, "Output was truncated."
+				" Total chars to be written %d bufsize %d\n",
+				i4BufIndex, sizeof(aucPath_done	)-1);
+			return;
+		}
 		if (kalCheckPath(aucPath_done) == -1) {
 			kalMemSet(aucPath_done, 0x00, 256);
-			snprintf(aucPath_done,
-				sizeof(aucPath_done),
-				"/data/file_dump_done.txt");
+			i4BufIndex = snprintf(aucPath_done,
+					sizeof(aucPath_done),
+					"/data/file_dump_done.txt");
+			if (i4BufIndex >= sizeof(aucPath_done) || i4BufIndex < 0)
+			{
+				DBGLOG(INIT, ERROR, "Output was truncated."
+					" Total chars to be written %d bufsize %d\n",
+					i4BufIndex, sizeof(aucPath_done)-1);
+				return;
+			}
 		}
 		DBGLOG(INIT, INFO, ": ==> gen done_file\n");
 		kalWriteToFile(aucPath_done, FALSE, aucPath_done,

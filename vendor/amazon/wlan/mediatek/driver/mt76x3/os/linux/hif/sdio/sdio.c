@@ -187,6 +187,10 @@ MODULE_DEVICE_TABLE(sdio, mtk_sdio_ids);
 *                            P U B L I C   D A T A
 ********************************************************************************
 */
+extern uint32_t g_TimeTick_2;
+extern uint32_t g_TimeTick_3;
+extern uint8_t g_CMDID;
+extern uint8_t g_CMDSeq;
 
 /*******************************************************************************
 *                           P R I V A T E   D A T A
@@ -388,7 +392,6 @@ static void mtk_sdio_interrupt(struct sdio_func *func)
 /*----------------------------------------------------------------------------*/
 
 #if MTK_WCN_HIF_SDIO
-
 /* FIXME: global variable */
 static const struct MTK_WCN_HIF_SDIO_FUNCINFO *prFunc;
 
@@ -465,6 +468,8 @@ static void mtk_sdio_remove(struct sdio_func *func)
 {
 
 	ASSERT(func);
+
+	DBGLOG(HAL, STATE, "mtk_sdio_remove enter\n");
 
 	pfWlanRemove();
 
@@ -1858,6 +1863,10 @@ u_int8_t kalDevWriteCmd(IN struct GLUE_INFO *prGlueInfo, IN struct CMD_INFO *prC
 		return FALSE;
 	}
 
+	if ((g_CMDID == prCmdInfo->ucCID) && (g_CMDSeq == prCmdInfo->ucCmdSeqNum)){
+		g_TimeTick_2 = kalGetTimeTick();
+	}
+
 	if (prCmdInfo->u4TxdLen) {
 		memcpy((pucOutputBuf + u2OverallBufferLength), prCmdInfo->pucTxd, prCmdInfo->u4TxdLen);
 		u2OverallBufferLength += prCmdInfo->u4TxdLen;
@@ -1887,6 +1896,10 @@ u_int8_t kalDevWriteCmd(IN struct GLUE_INFO *prGlueInfo, IN struct CMD_INFO *prC
 	/* Update pending Tx done count */
 	halUpdateTxDonePendingCount(prAdapter, TRUE, ucTC,
 				   (prCmdInfo->u4TxdLen + prCmdInfo->u4TxpLen));
+
+	if ((g_CMDID == prCmdInfo->ucCID) && (g_CMDSeq == prCmdInfo->ucCmdSeqNum)){
+		g_TimeTick_3 = kalGetTimeTick();
+	}
 
 	prGlueInfo->rHifInfo.rStatCounter.u4CmdPktWriteCnt++;
 	return TRUE;

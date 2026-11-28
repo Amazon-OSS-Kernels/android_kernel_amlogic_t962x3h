@@ -104,6 +104,11 @@ struct CODE_MAPPING {
  */
 u_int8_t fgIsBusAccessFailed = FALSE;
 struct MIB_INFO_STAT g_arMibInfo[ENUM_BAND_NUM];
+uint32_t g_TimeTick_0 = 0;
+uint32_t g_TimeTick_1 = 0;
+uint32_t g_TimeTick_2 = 0;
+uint32_t g_TimeTick_3 = 0;
+uint32_t g_TimeTick_4 = 0;
 
 /*******************************************************************************
  *                           P R I V A T E   D A T A
@@ -2163,6 +2168,9 @@ void wlanReleasePendingOid(IN struct ADAPTER *prAdapter,
 	struct QUE *prTempCmdQue = &rTempCmdQue;
 	struct QUE_ENTRY *prQueueEntry = (struct QUE_ENTRY *) NULL;
 	struct CMD_INFO *prCmdInfo = (struct CMD_INFO *) NULL;
+#if CFG_OID_TIMEOUT_DEBUG_LOG
+	int i = 0;
+#endif
 
 	KAL_SPIN_LOCK_DECLARATION();
 
@@ -2175,27 +2183,36 @@ void wlanReleasePendingOid(IN struct ADAPTER *prAdapter,
 			break;
 
 		prAdapter->ucOidTimeoutCount++;
+
+#if CFG_OID_TIMEOUT_DEBUG_LOG
+		DBGLOG(INIT, ERROR,
+			"Current Time = %u\n", kalGetTimeTick());
+		DBGLOG(INIT, ERROR,
+		   "Current Idx = %d\n", prAdapter->u4IDidx);
+
+		for (i=0;i<10;i++) {
+			DBGLOG(INIT, ERROR,
+				"%d: Time: %u, CID[0x%02X],",
+				i, prAdapter->u4TimeStamp[i], prAdapter->u4CID[i]);
+			if (prAdapter->u4CID[i] == CMD_ID_ADV_CONTROL) {
+				DBGLOG(INIT, ERROR,
+					"CMD_ID_ADV_CONTROL Command, CType[0x%02X],",
+					prAdapter->u2Type[i]);
+			}
+		}
+#endif
+
 		if (prAdapter->ucOidTimeoutCount >=
 		    WLAN_OID_NO_ACK_THRESHOLD) {
 			if (!prAdapter->fgIsChipNoAck) {
 				DBGLOG(INIT, WARN,
 				       "No response from chip for %u times, set NoAck flag!\n",
 				       prAdapter->ucOidTimeoutCount);
-#if CFG_abc123_CMD_BUF_DEBUG
+				prAdapter->fgIsChipNoAck = TRUE;
+#if CFG_CMD_BUF_DEBUG
 				GL_RESET_TRIGGER(prAdapter,
 						 RST_FLAG_CHIP_RESET, RST_OID_TIMEOUT);
 #endif
-			}
-
-			if (prAdapter->ucOidTimeoutCount >=
-			    WLAN_OID_NO_ACK_THRESHOLD) {
-				if (!prAdapter->fgIsChipNoAck) {
-					DBGLOG(INIT, WARN,
-					       "No response from chip for %u times, set NoAck flag!\n",
-					       prAdapter->ucOidTimeoutCount);
-				}
-
-				prAdapter->fgIsChipNoAck = TRUE;
 			}
 
 			prAdapter->u4HifDbgFlag |= DEG_HIF_ALL;
@@ -2228,7 +2245,7 @@ void wlanReleasePendingOid(IN struct ADAPTER *prAdapter,
 			prCmdInfo = (struct CMD_INFO *) prQueueEntry;
 
 			if (prCmdInfo->fgIsOid) {
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 				DBGLOG(OID, ERROR,
 #else
 				DBGLOG(OID, INFO,
@@ -3299,9 +3316,17 @@ u_int8_t wlanoidTimeoutCheck(IN struct ADAPTER *prAdapter,
 		u4OidTimeout = WLAN_OID_TIMEOUT_THRESHOLD;
 	}
 
+	/*Reset the time tick*/
+	g_TimeTick_0 = 0;
+	g_TimeTick_1 = 0;
+	g_TimeTick_2 = 0;
+	g_TimeTick_3 = 0;
+	g_TimeTick_4 = 0;
+
 	/* Set OID timer for timeout check */
 	cnmTimerStartTimer(prAdapter,
 			   &(prAdapter->rOidTimeoutTimer), u4OidTimeout);
+	g_TimeTick_0 = kalGetTimeTick();//wlanoidTimeoutCheck: record start oid timer
 
 	return TRUE;
 }
@@ -11294,6 +11319,7 @@ out:
 }
 #endif
 
+extern uint16_t gDisableTest;
 uint32_t wlanSetDisassociate(IN struct ADAPTER *prAdapter,
 			     IN uint8_t ucReasonOfDiconnect) {
 	struct MSG_AIS_ABORT *prAisAbortMsg;
@@ -11305,6 +11331,16 @@ uint32_t wlanSetDisassociate(IN struct ADAPTER *prAdapter,
 		       "Fail in set disassociate! (Adapter not ready). ACPI=D%d, Radio=%d\n",
 		       prAdapter->rAcpiState, prAdapter->fgIsRadioOff);
 		return WLAN_STATUS_ADAPTER_NOT_READY;
+	}
+
+	if (kalGetMediaStateIndicated(prAdapter->prGlueInfo)
+			!= PARAM_MEDIA_STATE_CONNECTED) {
+		if (2 == gDisableTest) {
+			// Skip to inform the AIS so AIS will still remain the current status
+			// Not let the AIS state set to AIS_STATE_IDLE
+			// The AIS will fetch the new request if AIS's status is AIS_STATE_IDLE
+			goto end;
+		}
 	}
 
 	/* prepare message to AIS */
@@ -11333,6 +11369,7 @@ uint32_t wlanSetDisassociate(IN struct ADAPTER *prAdapter,
 	mboxSendMsg(prAdapter, MBOX_ID_0,
 		    (struct MSG_HDR *) prAisAbortMsg, MSG_SEND_METHOD_BUF);
 
+end:
 	/* indicate for disconnection */
 	if (kalGetMediaStateIndicated(prAdapter->prGlueInfo) ==
 	    PARAM_MEDIA_STATE_CONNECTED) {

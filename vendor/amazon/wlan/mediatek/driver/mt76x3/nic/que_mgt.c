@@ -3641,14 +3641,14 @@ u_int8_t qmAmsduAttackDetection(IN struct ADAPTER *prAdapter,
 	DEBUGFUNC("qmAmsduAttackDetection");
 
 	if(!prSwRfb) {
-		DBGLOG(RX, INFO, "prSwRfb is NULL");
+		DBGLOG(RX, ERROR, "prSwRfb is NULL");
 		return TRUE;
 	}
 
 	prStaRec = prSwRfb->prStaRec;
 	/* error handle: drop this packet */
 	if (!prStaRec) {
-		DBGLOG(RX, INFO, "prStaRec is NULL");
+		DBGLOG(RX, ERROR, "prStaRec is NULL");
 		return TRUE;
 	}
 
@@ -3668,6 +3668,11 @@ u_int8_t qmAmsduAttackDetection(IN struct ADAPTER *prAdapter,
 		pucSaAddr = prSwRfb->pvHeader + MAC_ADDR_LEN;
 	} else {
 		prWlanHeader = (struct WLAN_MAC_HEADER *) prSwRfb->pvHeader;
+		if (!prWlanHeader)
+		{
+			DBGLOG(RX, ERROR, "prWlanHeader is NULL");
+			return TRUE;
+		}
 		u2SSN = prWlanHeader->u2SeqCtrl >> MASK_SC_SEQ_NUM_OFFSET;
 		u2FrameCtrl = prWlanHeader->u2FrameCtrl;
 		pucTaAddr = prWlanHeader->aucAddr2;
@@ -3705,6 +3710,12 @@ u_int8_t qmAmsduAttackDetection(IN struct ADAPTER *prAdapter,
 			/* ToDS frames: A-MSDU SA must match 802.11 header TA */
 			pucCmpAddr = pucSaAddr;
 			pucAmsduAddr = pucTaAddr;
+		}
+
+		if (!pucCmpAddr || !pucAmsduAddr)
+		{
+			DBGLOG(RX, INFO, "pucCmpAddr or pucAmsduAddr is NULL");
+			return TRUE;
 		}
 
 		if (UNEQUAL_MAC_ADDR(pucCmpAddr, pucAmsduAddr)) {
@@ -7081,7 +7092,7 @@ uint32_t qmDumpQueueStatus(IN struct ADAPTER *prAdapter,
 	return u4Len;
 }
 
-#if CFG_abc123_CMD_BUF_DEBUG
+#if CFG_CMD_BUF_DEBUG
 uint32_t qmDumpQueueStatusLog(IN struct ADAPTER *prAdapter)
 {
 	struct TX_CTRL *prTxCtrl;
@@ -8601,7 +8612,16 @@ u_int8_t qmHandleRxReplay(struct ADAPTER *prAdapter,
 
 	if (qmRxDetectReplay(pucPN,
 			prDetRplyInfo->arReplayPNInfo[ucKeyID].auPN)) {
-		DBGLOG_LIMITED(QM, WARN, "Drop BC replay packet!\n");
+		DBGLOG_LIMITED(QM, WARN,
+				"Drop BC replay packet![KID=%d] BC packet 0x%x:0x%x:0x%x:0x%x:0x%x:0x%x--0x%x:0x%x:0x%x:0x%x:0x%x:0x%x\n",
+					ucKeyID,
+					pucPN[0], pucPN[1], pucPN[2], pucPN[3], pucPN[4], pucPN[5],
+					prDetRplyInfo->arReplayPNInfo[ucKeyID].auPN[0],
+					prDetRplyInfo->arReplayPNInfo[ucKeyID].auPN[1],
+					prDetRplyInfo->arReplayPNInfo[ucKeyID].auPN[2],
+					prDetRplyInfo->arReplayPNInfo[ucKeyID].auPN[3],
+					prDetRplyInfo->arReplayPNInfo[ucKeyID].auPN[4],
+					prDetRplyInfo->arReplayPNInfo[ucKeyID].auPN[5]);
 		return TRUE;
 	}
 

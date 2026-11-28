@@ -1703,6 +1703,12 @@ struct ADAPTER {
 
 	enum ENUM_TX_RESULT_CODE r1xTxDoneStatus;
 	uint32_t fgIsTest1xTx;
+#if CFG_OID_TIMEOUT_DEBUG_LOG
+		uint32_t u4IDidx;
+		uint32_t u4TimeStamp[10];
+		uint32_t u4CID[10];
+		uint16_t u2Type[10];
+#endif
 };				/* end of _ADAPTER_T */
 
 /*******************************************************************************
@@ -1732,6 +1738,9 @@ struct ADAPTER {
 
 #define IS_BSS_AIS(_prBssInfo) \
 	((_prBssInfo)->eNetworkType == NETWORK_TYPE_AIS)
+
+#define IS_BSS_INDEX_AIS(_prAdapter, _BssIndex) \
+		(_BssIndex < KAL_AIS_NUM)
 
 #define IS_BSS_P2P(_prBssInfo) \
 	((_prBssInfo)->eNetworkType == NETWORK_TYPE_P2P)
